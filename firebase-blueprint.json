@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "Alert": {
+      "title": "Alert",
+      "description": "A violence detection alert or SOS signal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who triggered the alert." },
+        "type": { "type": "string", "enum": ["AUTO_DETECTED", "SOS_MANUAL"], "description": "The type of alert." },
+        "status": { "type": "string", "enum": ["ACTIVE", "RESOLVED"], "description": "Current status of the alert." },
+        "location": {
+          "type": "object",
+          "properties": {
+            "address": { "type": "string" },
+            "cameraName": { "type": "string" }
+          },
+          "required": ["address"]
+        },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the alert was triggered." },
+        "description": { "type": "string", "description": "AI analysis or user notes." },
+        "evidenceImage": { "type": "string", "description": "Base64 encoded image of the incident." },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }
+      },
+      "required": ["userId", "type", "status", "location", "timestamp"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Information about the user for emergency contact.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "emergencyContact": { "type": "string" },
+        "lastLocation": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" }
+          }
+        }
+      },
+      "required": ["displayName", "email"]
+    },
+    "Settings": {
+      "title": "User Settings",
+      "description": "User specific configuration like manager email.",
+      "type": "object",
+      "properties": {
+        "managerEmail": { "type": "string", "description": "Email address to receive alerts." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/alerts/{alertId}": {
+      "schema": "Alert",
+      "description": "Global collection of active and past alerts."
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User specific profile and settings."
+    },
+    "/settings/{userId}": {
+      "schema": "Settings",
+      "description": "User specific configuration."
+    }
+  }
+}

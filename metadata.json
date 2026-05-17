@@ -1,0 +1,9 @@
+{
+  "name": "Lá Chắn AI – Cảnh báo bạo lực học đường và vật nguy hiểm",
+  "description": "Hệ thống AI giám sát và cảnh báo bạo lực học đường thời gian thực.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}
