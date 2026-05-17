@@ -397,6 +397,11 @@ export default function App() {
       }
     }
 
+    if (user.uid.startsWith('mock-')) {
+      console.log("Mock user active: skipping Firestore settings fetch.");
+      return;
+    }
+
     const fetchSettings = async () => {
       const path = `settings/${user.uid}`;
       try {
@@ -454,6 +459,11 @@ export default function App() {
   useEffect(() => {
     if (!user || isFirestoreQuotaExceeded || isFirestoreUnavailable) return;
     
+    if (user.uid.startsWith('mock-')) {
+      console.log("Mock user active: skipping Firestore real-time listener.");
+      return;
+    }
+    
     const qLatest = query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(1));
     const unsubscribeLatest = onSnapshot(
       qLatest, 
@@ -492,6 +502,33 @@ export default function App() {
   // Fetch history only when needed
   useEffect(() => {
     if (!user || !showHistory || isFirestoreUnavailable) return;
+
+    if (user.uid.startsWith('mock-')) {
+      console.log("Mock user active: generating simulated alert history.");
+      setAlerts([
+        {
+          id: 'mock-alert-1',
+          userId: user.uid,
+          type: 'AUTO_DETECTED',
+          status: 'RESOLVED',
+          location: { latitude: 10.762622, longitude: 106.660172, address: 'Sân bóng trường học', cameraName: 'Sân bóng' },
+          timestamp: Timestamp.now(),
+          description: 'Phát hiện hành vi xô đẩy, gây gổ bạo lực học đường nhóm 3 học sinh',
+          severity: 'HIGH'
+        },
+        {
+          id: 'mock-alert-2',
+          userId: user.uid,
+          type: 'AUTO_DETECTED',
+          status: 'RESOLVED',
+          location: { latitude: 10.762622, longitude: 106.660172, address: 'Hành lang tầng 3', cameraName: 'Hành lang' },
+          timestamp: Timestamp.fromMillis(Date.now() - 3600000),
+          description: 'Phát hiện vật thể nghi vấn: vật nhọn bằng kim loại (nghi dao găm)',
+          severity: 'CRITICAL'
+        }
+      ] as any);
+      return;
+    }
 
     const fetchHistory = async () => {
       // If quota already exceeded, don't try unless it's a retry
@@ -918,6 +955,23 @@ export default function App() {
       });
     }
 
+    if (user.uid.startsWith('mock-')) {
+      console.log("Mock user active: saving alert locally only.");
+      const newAlert: Alert = {
+        id: `mock-alert-${Date.now()}`,
+        ...alertData,
+        timestamp: Timestamp.now()
+      } as any;
+      setAlerts(prev => {
+        const exists = prev.find(a => a.id === newAlert.id);
+        if (exists) return prev;
+        return [newAlert, ...prev].slice(0, 50);
+      });
+      showToast(`[DEMO] Đã lưu cảnh báo: ${desc}`, severity === 'CRITICAL' ? 'error' : 'success');
+      if ('vibrate' in navigator) navigator.vibrate([500, 200, 500]);
+      return;
+    }
+
     try {
       // Ensure we have a valid timestamp even if serverTimestamp() is delayed
       const docRef = await addDoc(collection(db, path), alertData);
@@ -1003,6 +1057,13 @@ export default function App() {
 
   const deleteAlert = async (alertId: string) => {
     if (!user) return;
+    
+    if (user.uid.startsWith('mock-')) {
+      setAlerts(prev => prev.filter(a => a.id !== alertId));
+      showToast("Đã xóa cảnh báo (Chế độ Demo)", "success");
+      return;
+    }
+
     try {
       await deleteDoc(doc(db, 'alerts', alertId));
       setAlerts(prev => prev.filter(a => a.id !== alertId));
@@ -1015,6 +1076,13 @@ export default function App() {
   const clearAllHistory = async () => {
     if (!user || alerts.length === 0 || isClearingHistory) return;
     
+    if (user.uid.startsWith('mock-')) {
+      setAlerts([]);
+      showToast("Đã xóa toàn bộ lịch sử (Chế độ Demo)", "success");
+      setShowClearConfirm(false);
+      return;
+    }
+
     setIsClearingHistory(true);
     try {
       // Query all alerts for the current user
@@ -1109,6 +1177,24 @@ export default function App() {
 
   const saveSettings = async () => {
     if (!user) return;
+    
+    if (user.uid.startsWith('mock-')) {
+      console.log("Mock user active: saving settings to localStorage only.");
+      const settingsData = {
+        managerEmails,
+        analysisInterval,
+        isAudioAlertEnabled,
+        customAudioUrl,
+        customAudioName,
+        externalCameras,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(`settings_${user.uid}`, JSON.stringify(settingsData));
+      showToast("Đã lưu cài đặt cục bộ thành công! (Chế độ Demo)", "success");
+      setShowSettings(false);
+      return;
+    }
+    
     try {
       const settingsData = {
         managerEmails,
