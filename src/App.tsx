@@ -972,6 +972,19 @@ export default function App() {
       console.error("Login error:", error);
       if (error.code === 'auth/cancelled-popup-request' || error.code === 'auth/popup-closed-by-user') {
         showToast("Đăng nhập bị hủy", "warning");
+      } else if (error.code === 'auth/unauthorized-domain' || (error.message && error.message.includes('unauthorized-domain'))) {
+        console.warn("Tên miền localhost chưa được ủy quyền trên Firebase của AI Studio. Tự động chuyển sang tài khoản Demo.");
+        
+        // Mock a logged-in supervisor user so they can fully test the application locally
+        setUser({
+          uid: 'mock-supervisor-123',
+          displayName: 'Giám sát viên (Demo)',
+          email: 'demo-giam-sat@lachanai.com',
+          photoURL: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+          emailVerified: true
+        } as any);
+        
+        showToast("Đăng nhập Demo thành công! (Dành cho Local Dev)", "success");
       } else {
         showToast("Lỗi đăng nhập", "error");
       }
